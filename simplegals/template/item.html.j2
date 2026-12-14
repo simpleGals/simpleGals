@@ -13,14 +13,25 @@
   <meta property="og:title" content="{{ title }} · {{ image.filename }}">
   {% set desc = image.caption or description or title %}
   <meta property="og:description" content="{{ desc }}">
-  {% if site_url and image.og_path %}
-  <meta property="og:image" content="{{ site_url }}/{{ image.og_path }}">
-  <meta property="og:url" content="{{ site_url }}/{{ image.item_page }}">
+  {% if site_url %}<meta property="og:url" content="{{ site_url }}/{{ image.item_page }}">{% endif %}
+  {% set og_image_url = (site_url ~ "/" ~ image.og_path) if site_url and image.og_path else "" %}
+  {% if og_image_url %}
+  <meta property="og:image" content="{{ og_image_url }}">
+  {% if og_image_url.startswith("https://") %}<meta property="og:image:secure_url" content="{{ og_image_url }}">{% endif %}
+  {% if image.og_type %}<meta property="og:image:type" content="{{ image.og_type }}">{% endif %}
+  {% if image.og_width and image.og_height %}
+  <meta property="og:image:width" content="{{ image.og_width }}">
+  <meta property="og:image:height" content="{{ image.og_height }}">
+  {% endif %}
+  <meta property="og:image:alt" content="{{ image.caption or image.filename }}">
   {% endif %}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ title }} · {{ image.filename }}">
   <meta name="twitter:description" content="{{ desc }}">
-  {% if site_url and image.og_path %}<meta name="twitter:image" content="{{ site_url }}/{{ image.og_path }}">{% endif %}
+  {% if og_image_url %}
+  <meta name="twitter:image" content="{{ og_image_url }}">
+  <meta name="twitter:image:alt" content="{{ image.caption or image.filename }}">
+  {% endif %}
   {% endif %}
   {% if author %}<meta name="author" content="{{ author }}">{% endif %}
   <link rel="stylesheet" href="{{ css_path }}">

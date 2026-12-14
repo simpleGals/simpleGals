@@ -124,7 +124,7 @@ Settings are saved in JSON format.
 | `social_previews` | `bool` | `True` | Emit OG/Twitter tags and generate 1200px `_og` previews (in the source container: `_og.jpg` or `_og.png`) |
 | `exif_display` | `bool` | `True` | Show a camera-metadata block on item pages |
 | `gallery_zip` | `bool` | `False` | Generate a downloadable zip of full-size originals |
-| `site_url` | `str` | `""` | Absolute base URL (e.g. `https://photos.example.com/summit`), enables OG/social preview tags |
+| `site_url` | `str` | `""` | Absolute base URL (e.g. `https://photos.example.com/summit`); needed for social preview images to show up |
 | `quality` | `int` | `90` | JPEG output quality (0-100) |
 | `columns` | `int` | `4` | Thumbnail grid columns per page |
 | `rows` | `int` | `5` | Thumbnail grid rows per page |
@@ -184,9 +184,17 @@ image used is a dedicated 1200px `_og` image built just for the job, not the
 grid thumbnail, so shared links show something crisp instead of a squashed
 little square.
 
-The tags themselves only need `social_previews`. Getting a full absolute
-image URL in there, so remote services can actually go fetch the image,
-additionally requires `site_url` to be set. `site_url` must be a full
+Gallery pages (`index.html`, `page-N.html`, `all.html`) use the `cover`
+image for the card, falling back to the first image. Item pages use their own
+image. Alongside `og:image`, each page emits `og:image:width`,
+`og:image:height`, `og:image:type` and `og:image:alt` so unfurlers can lay out
+a large card without fetching the image first.
+
+**Set `site_url`.** Discord, Slack, Twitter/X and most other unfurlers need an
+absolute `og:image` URL. Without `site_url`, simpleGals leaves the image tags
+out, the shared link shows only the title and description, and the build
+prints a warning (also recorded in the build log). `site_url` is the public
+URL of the directory the contents of `out/` are served from, as a full
 absolute URL with no trailing slash, e.g.:
 ```
 https://photos.example.com/summit-2026

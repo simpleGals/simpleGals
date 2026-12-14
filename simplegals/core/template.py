@@ -93,6 +93,7 @@ def render_gallery(
         "version": __version__,
         "project_url": PROJECT_URL,
         "cover_og_path": cover_rec.get("og_path") if cover_rec else None,
+        "cover_image": cover_rec,
     }
 
     for page_num in range(1, total_pages + 1):

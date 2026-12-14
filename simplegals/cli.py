@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .core.config import init_project, load_project_config
-from .core.gallery import build, clean, validate
+from .core.gallery import build, clean, social_preview_warning, validate
 from .workers.progress import ProgressState, format_cli_progress
 
 
@@ -69,6 +69,8 @@ def cmd_build(args: argparse.Namespace) -> int:
         print("\n".join(tail), file=sys.stderr)
         return 1
 
+    if warning := social_preview_warning(config):
+        print(f"warning: {warning}", file=sys.stderr)
     print(f"Build complete. Log: {log_path}")
     return 0
 

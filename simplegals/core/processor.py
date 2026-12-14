@@ -30,6 +30,24 @@ def og_name(source: Path) -> str:
     return f"{source.stem}_og{source.suffix}"
 
 
+def og_image_info(og_path: Path) -> dict:
+    """Return og:image width/height/MIME type for a generated _og file, or {} if unreadable.
+
+    Only the image header is read. The values feed og:image:width/height/type so
+    link unfurlers (Discord, Slack, Facebook) can lay out a large card without
+    first downloading the image.
+    """
+    try:
+        with Image.open(og_path) as img:
+            return {
+                "og_width": img.width,
+                "og_height": img.height,
+                "og_type": Image.MIME.get(img.format or "", None),
+            }
+    except (OSError, ValueError):
+        return {}
+
+
 def generate_sgui_thumb(source: Path, meta_dir: Path) -> Path:
     """Generate .meta/<stem>_thumb<ext> for sgui preview. Not subject to publishing settings."""
     dest = meta_dir / _thumb_name(source)
