@@ -59,3 +59,10 @@ def test_cli_build_prints_log_tail_on_error(tmp_path):
 def test_cli_unknown_command_exits_nonzero(tmp_path):
     result = run_cli(["explode"], cwd=tmp_path)
     assert result.returncode != 0
+
+
+def test_cli_build_warns_without_site_url(tmp_project):
+    run_cli(["init"], cwd=tmp_project)
+    result = run_cli(["build"], cwd=tmp_project)
+    assert result.returncode == 0
+    assert "site_url" in result.stderr

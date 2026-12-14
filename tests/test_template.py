@@ -443,3 +443,68 @@ def test_all_page_bottom_row_only_when_zip_enabled(tmp_path):
     config = ProjectConfig(layout=Layout(columns=2, rows=10))
     render_gallery(out_dir, config, _make_records(out_dir, names))
     assert "pagination" not in (out_dir / "all.html").read_text(encoding="utf-8")
+
+
+# --- issue #17: social cards must carry an image -----------------------------
+
+def _render_no_site_url(tmp_path, records, **cfg):
+    out = tmp_path / "out"
+    out.mkdir()
+    render_gallery(out, ProjectConfig(**cfg), records)
+    return out
+
+
+def test_og_image_omitted_without_site_url(tmp_path):
+    out = _render_no_site_url(tmp_path, [_rec()], social_previews=True)
+    for page in ("index.html", "all.html", "a_item.html"):
+        html = (out / page).read_text(encoding="utf-8")
+        assert "og:image" not in html, page
+        assert "twitter:image" not in html, page
+        assert 'property="og:url"' not in html, page
+        assert 'property="og:title"' in html, page  # the rest of the card still renders
+
+
+def test_og_image_absolute_with_site_url(tmp_path):
+    out = _render(tmp_path, [_rec()], social_previews=True)
+    for page in ("index.html", "all.html", "a_item.html"):
+        html = (out / page).read_text(encoding="utf-8")
+        assert '<meta property="og:image" content="https://x.example/a_og.jpg">' in html, page
+
+
+def test_all_page_og_image_uses_cover(tmp_path):
+    recs = [_rec(filename="a.jpg", og_path="a_og.jpg"), _rec(filename="b.jpg", og_path="b_og.jpg")]
+    out = _render(tmp_path, recs, social_previews=True, cover="b.jpg")
+    html = (out / "all.html").read_text(encoding="utf-8")
+    assert '<meta property="og:image" content="https://x.example/b_og.jpg">' in html
+
+
+def test_og_image_dimensions_type_and_alt(tmp_path):
+    rec = _rec(og_width=1200, og_height=800, og_type="image/jpeg", caption="A cool dragon")
+    out = _render(tmp_path, [rec], social_previews=True)
+    for page in ("index.html", "a_item.html"):
+        html = (out / page).read_text(encoding="utf-8")
+        assert '<meta property="og:image:width" content="1200">' in html, page
+        assert '<meta property="og:image:height" content="800">' in html, page
+        assert '<meta property="og:image:type" content="image/jpeg">' in html, page
+        assert '<meta property="og:image:alt" content="A cool dragon">' in html, page
+
+
+def test_og_image_alt_falls_back_to_filename(tmp_path):
+    out = _render(tmp_path, [_rec()], social_previews=True)
+    html = (out / "a_item.html").read_text(encoding="utf-8")
+    assert '<meta property="og:image:alt" content="a.jpg">' in html
+    assert "og:image:width" not in html  # unknown dimensions are omitted, not guessed
+
+
+def test_og_image_alt_ignores_alt_field_without_caption(tmp_path):
+    out = _render(tmp_path, [_rec(alt="screen reader text")], social_previews=True)
+    for page in ("index.html", "a_item.html"):
+        html = (out / page).read_text(encoding="utf-8")
+        assert '<meta property="og:image:alt" content="a.jpg">' in html, page
+        assert '<meta name="twitter:image:alt" content="a.jpg">' in html, page
+
+
+def test_no_og_image_when_no_og_preview(tmp_path):
+    out = _render(tmp_path, [_rec(og_path=None)], social_previews=True)
+    html = (out / "a_item.html").read_text(encoding="utf-8")
+    assert "og:image" not in html and "twitter:image" not in html

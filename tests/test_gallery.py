@@ -9,6 +9,7 @@ from simplegals.core.gallery import (
     clean,
     ensure_project_dirs,
     scan_sources,
+    social_preview_warning,
     validate,
 )
 from simplegals.core.metadata import load_sidecar
@@ -237,3 +238,24 @@ def test_gallery_json_warns_on_missing_cover(tmp_project):
     log_path, _ = build(tmp_project, ProjectConfig(cover="ghost.jpg"))
     assert "ghost.jpg" in log_path.read_text(encoding="utf-8")
     assert _read_manifest(tmp_project)["cover"] == "TEST_thumb.jpg"  # fell back to first
+
+
+# --- issue #17 ---------------------------------------------------------------
+
+def test_build_records_og_dimensions(tmp_project):
+    build(tmp_project, ProjectConfig(site_url="https://x.example", social_previews=True))
+    html = (tmp_project / "out" / "TEST_item.html").read_text(encoding="utf-8")
+    assert 'property="og:image:width"' in html
+    assert 'property="og:image:height"' in html
+    assert 'property="og:image:type" content="image/' in html
+
+
+def test_build_logs_warning_without_site_url(tmp_project):
+    log_path, _ = build(tmp_project, ProjectConfig(social_previews=True))
+    assert "site_url" in log_path.read_text(encoding="utf-8")
+
+
+def test_social_preview_warning():
+    assert social_preview_warning(ProjectConfig(social_previews=True)) is not None
+    assert social_preview_warning(ProjectConfig(social_previews=True, site_url="https://x.example")) is None
+    assert social_preview_warning(ProjectConfig(social_previews=False)) is None

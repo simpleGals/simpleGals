@@ -50,7 +50,7 @@ disables are the audited set of exceptions, each with a one-line reason.
   - `out/foo_display.jpg`: web display image, capped at 2048×2048 px, quality 85; only generated when the original exceeds 2 MiB (`bitmath.MiB(2)`)
   - `out/foo_thumb.jpg`: grid thumbnail, capped at 600×450 px
   - `out/foo_og.jpg` (or `foo_og.png` for a PNG source): social preview image, longest edge 1200px, quality 80, mirrors the source container; only generated when `social_previews` is true
-- **OG/social tags**: When `social_previews` is true, all generated pages emit `og:*` and `twitter:*` meta tags, with `og:image`/`twitter:image` pointing at the per-image `_og` preview. The absolute image URL additionally requires `site_url` to be set; `site_url` is normalized (trailing slash stripped) before being passed to Jinja2 templates.
+- **OG/social tags**: When `social_previews` is true, all generated pages emit `og:*` and `twitter:*` meta tags, with `og:image`/`twitter:image` pointing at the per-image `_og` preview (gallery pages use the cover's), plus `og:image:width`/`height`/`type`/`alt`. The image tags additionally require `site_url` (unfurlers need an absolute URL); without it they are omitted and the build warns; `site_url` is normalized (trailing slash stripped) before being passed to Jinja2 templates.
 
 ## Key Configuration Settings
 

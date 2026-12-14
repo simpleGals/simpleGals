@@ -24,7 +24,7 @@ from .metadata import (
     now_rfc3339,
     save_sidecar,
 )
-from .processor import og_name
+from .processor import og_image_info, og_name
 from .template import render_gallery, resolve_cover
 from .. import __version__
 from ..workers.pool import dispatch
@@ -97,6 +97,21 @@ def prune_removed_sources(
         (out_dir / f"{stem}_item.html").unlink(missing_ok=True)
         removed += 1
     return removed
+
+
+SITE_URL_WARNING = (
+    "social_previews is on but site_url is empty: og:image/twitter:image are omitted because "
+    "link unfurlers (Discord, Slack, Twitter/X) need an absolute image URL, so shared links will "
+    "show no preview image. Set site_url to the gallery's public URL "
+    "(e.g. https://example.com/galleries/my-gallery)."
+)
+
+
+def social_preview_warning(config: ProjectConfig) -> str | None:
+    """Return a warning when social preview cards will lack an absolute image URL, else None."""
+    if config.social_previews and not config.site_url.strip():
+        return SITE_URL_WARNING
+    return None
 
 
 def build(
@@ -216,6 +231,7 @@ def build(
         display_name = f"{source.stem}_display{source.suffix}"
         sidecar = load_sidecar(meta_dir, source.name)
         og_rel = Path(sidecar.og.path).name if sidecar and sidecar.og else None
+        og_info = og_image_info(out_dir / og_rel) if og_rel else {}
         raw_records.append({
             "filename": source.name,
             "output_path": source.name,
@@ -228,6 +244,9 @@ def build(
             "size": size_str,
             "item_page": f"{source.stem}_item.html",
             "og_path": og_rel,
+            "og_width": og_info.get("og_width"),
+            "og_height": og_info.get("og_height"),
+            "og_type": og_info.get("og_type"),
             "exif": sidecar.exif if sidecar else None,
         })
 
@@ -260,6 +279,8 @@ def build(
         gallery_zip_ctx = zip_name
         gallery_zip_size_ctx = bitmath.Byte(size).best_prefix().format("{value:.0f} {unit}")
 
+    if warning := social_preview_warning(config):
+        log(f"WARNING: {warning}")
     log("Rendering HTML templates...")
     render_gallery(out_dir, config, raw_records,
                    gallery_zip=gallery_zip_ctx, gallery_zip_size=gallery_zip_size_ctx)
